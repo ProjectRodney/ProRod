@@ -13,7 +13,10 @@ create table public.profiles (
   updated_at timestamptz not null default now(),
   bio text check (bio is null or char_length(btrim(bio)) between 1 and 300),
   avatar_path text,
-  avatar_updated_at timestamptz
+  avatar_updated_at timestamptz,
+  -- Private, optional, never returned to another member and never used for pricing. With « Qui souhaitez-vous voir ? »
+  -- it reveals sexual orientation (GDPR art. 9), so that choice carries its own explicit consent.
+  gender text check (gender is null or gender in ('woman','man','non_binary','another_identity','prefer_not_to_say'))
 );
 alter table public.profiles enable row level security;
 revoke all on public.profiles from anon, authenticated;
