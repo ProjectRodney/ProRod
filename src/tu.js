@@ -212,4 +212,5 @@ export const TU = {
 'La traduction a échoué. Réessayez plus tard.':'La traduction a échoué. Réessaie plus tard.',
 'Vous n’êtes plus dans le même lieu. La conversation reste lisible ; elle reprend quand vous y êtes de nouveau tous les deux.':'Tu n’es plus dans le même lieu. La conversation reste lisible ; elle reprend quand vous y êtes de nouveau tous les deux.',
 'J’accepte qu’UPZONE utilise ce choix uniquement pour filtrer les personnes que je vois dans un lieu. Il est privé, jamais montré à personne, et je peux le retirer à tout moment.':'J’accepte qu’UPZONE utilise ce choix uniquement pour filtrer les personnes que je vois dans un lieu. Il est privé, jamais montré à personne, et je peux le retirer à tout moment.',
+  'Vous êtes toujours connecté sur ce téléphone. L’application essaie de se reconnecter.': 'Tu es toujours connecté sur ce téléphone. L’application essaie de se reconnecter.',
 };
