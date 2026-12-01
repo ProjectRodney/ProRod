@@ -213,4 +213,6 @@ export const TU = {
 'Vous n’êtes plus dans le même lieu. La conversation reste lisible ; elle reprend quand vous y êtes de nouveau tous les deux.':'Tu n’es plus dans le même lieu. La conversation reste lisible ; elle reprend quand vous y êtes de nouveau tous les deux.',
 'J’accepte qu’UPZONE utilise ce choix uniquement pour filtrer les personnes que je vois dans un lieu. Il est privé, jamais montré à personne, et je peux le retirer à tout moment.':'J’accepte qu’UPZONE utilise ce choix uniquement pour filtrer les personnes que je vois dans un lieu. Il est privé, jamais montré à personne, et je peux le retirer à tout moment.',
   'Vous êtes toujours connecté sur ce téléphone. L’application essaie de se reconnecter.': 'Tu es toujours connecté sur ce téléphone. L’application essaie de se reconnecter.',
+  'Réservé aux comptes personnels. Passez sur votre compte personnel (Profil → « Passer à … »).': 'Réservé aux comptes personnels. Passe sur ton compte personnel (Profil → « Passer à … »).',
+  'Les notifications n’ont pas pu être réglées sur cet appareil. Réessayez.': 'Les notifications n’ont pas pu être réglées sur cet appareil. Réessaie.',
 };

@@ -14,6 +14,7 @@ import webpush from "npm:web-push@3.6.7";
 type Sub = { endpoint: string; p256dh: string; auth: string };
 const TEXT: Record<string, [string, string]> = {
   introduction_received: ["Quelqu’un dit bonjour.", "Someone says hello."],
+  enquiry_received: ["Nouvelle demande.", "New enquiry."],
   reply_received: ["Nouvelle réponse.", "New reply."],
   message_received: ["Nouveau message.", "New message."],
   conversation_closed: ["Une conversation est terminée.", "A conversation has ended."],
