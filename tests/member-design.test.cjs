@@ -73,3 +73,9 @@ require('node:test')('the translate option keeps its note under the sentence, an
   assert.ok(css.includes('body[data-screen=messages] .account-card button.person,body[data-screen=messages] .account-card button.person span{text-align:left}'));
   assert.ok(css.includes('body[data-screen=messages] .account-card button.person small{-webkit-line-clamp:3}'),'the hidden-reply line is not cut mid-sentence');
 });
+test('link buttons are 44 px high in the app and in the admin portal',()=>{
+  const css=fs.readFileSync('public/member-design.css','utf8'),adm=fs.readFileSync('public/admin.css','utf8');
+  assert.match(css,/\.account-card \.link\{min-height:44px;padding-top:11px;padding-bottom:11px;box-sizing:border-box\}/);
+  assert.match(adm,/body\.admin \.link,body\.admin \.topbar \.link\{min-height:44px;/);
+  assert.ok(css.lastIndexOf('.account-card .link{min-height:44px')>css.lastIndexOf('.account-card .link{min-height:36px'),'the 44 px rule comes after the old 36 px one');
+});

@@ -283,3 +283,8 @@ body[data-screen=messages] .account-card button.person,body[data-screen=messages
 body[data-screen=messages] .account-card button.person>span{flex:1}
 body[data-screen=messages] .account-card button.person small{-webkit-line-clamp:3}
 .account-card label.agreement>span{flex:1;min-width:0}
+
+/* Link buttons (3 Dec 2026, DZOFT's decision after the screen audit): 44 px high, the size Apple recommends for a finger.
+   Done with padding, so the text stays centred and a link placed inside a sentence still flows with the text. */
+.account-card .link{min-height:44px;padding-top:11px;padding-bottom:11px;box-sizing:border-box}
+.account-card .link.tiny{padding-top:13px;padding-bottom:13px}

@@ -57,7 +57,7 @@ body.admin .button:hover{background:var(--purple-dark)}
 body.admin .button.secondary{background:#fff;color:var(--purple);border-color:#cdbdeb}
 body.admin .button.secondary:hover{background:var(--soft)}
 body.admin .button.secondary[aria-pressed=true]{background:var(--soft);border-color:var(--purple)}
-body.admin .button.small{min-height:38px;padding:7px 14px;font-size:14px}
+body.admin .button.small{min-height:44px;padding:7px 14px;font-size:14px}
 body.admin .link{border:0;background:none;padding:6px 0;color:var(--purple);text-decoration:underline;font:inherit;font-size:14px}
 body.admin .danger-link{color:var(--red);font-weight:650}
 body.admin .row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}body.admin .row>*{flex:none}
@@ -191,3 +191,7 @@ body.admin .warn{background:#fde7e4;color:#8c1d18;border-radius:12px;padding:10p
 body.admin header nav button{min-width:44px;min-height:44px}
 body.admin header nav a.to-app{display:inline-flex;align-items:center;min-height:44px}
 body.admin .brand{min-height:44px}
+
+/* Link buttons (3 Dec 2026): 44 px high, like the app. */
+body.admin .link,body.admin .topbar .link{min-height:44px;padding-top:12px;padding-bottom:12px;box-sizing:border-box}
+body.admin a.link,body.admin .topbar a.link{display:inline-block}
