@@ -79,3 +79,12 @@ test('link buttons are 44 px high in the app and in the admin portal',()=>{
   assert.match(adm,/body\.admin \.link,body\.admin \.topbar \.link\{min-height:44px;/);
   assert.ok(css.lastIndexOf('.account-card .link{min-height:44px')>css.lastIndexOf('.account-card .link{min-height:36px'),'the 44 px rule comes after the old 36 px one');
 });
+test('opening and loading: the icon, never a bare « Loading / Chargement… » box',()=>{
+  const html=fs.readFileSync('public/account.html','utf8'),css=fs.readFileSync('public/member-design.css','utf8');
+  assert.match(html,/<div id="account-root"><div class="boot" role="status"><img src="\.\/assets\/upzone-icon-192\.png" alt="" width="96" height="96"><span class="boot-text">Loading \/ Chargement…<\/span><\/div><\/div>/,'the page starts on the icon; the words stay for screen readers');
+  assert.match(css,/\.boot-text\{position:absolute;width:1px;height:1px;overflow:hidden;/,'the two-language text is not shown');
+  assert.match(css,/\.account-card:has\(\.boot\)\{background:transparent;border-color:transparent;box-shadow:none\}/,'no empty card around it');
+  assert.match(source,/function loadingBlock\(\)\{return `<div class="loading" role="status"><img src="\.\/assets\/upzone-icon-192\.png" alt="" width="56" height="56"><span>\$\{T\('Loading…','Chargement…'\)\}<\/span><\/div>`;\}/,'one loading block, in the member’s language');
+  assert.ok(!source.includes("<p role=\"status\">${T('Loading…','Chargement…')}</p>"),'no plain loading line left');
+  assert.ok(fs.existsSync('public/assets/upzone-icon-192.png'));
+});
