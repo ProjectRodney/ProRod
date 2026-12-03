@@ -229,3 +229,23 @@ To change in Play Console on that day, not before:
 - Paid visibility of professionals: App Review Guideline 3.1.3(g) (read on 26 November 2026) says that buying advertising
   displayed in the same app must use in-app purchase. The same descriptions as above can be used for the App Store
   listing once the « simulated » line is removed.
+
+### What was declared in App Store Connect on 3 December 2026
+Entered on the operator's account, on screen with DZOFT's guidance; nothing was submitted for review (the app stays at
+« 1.0 Prepare for Submission »).
+- **Digital Services Act**: trader. The address, phone number and e-mail entered there are shown publicly on the App
+  Store page in the EU: the operator checks that they are the company's professional details.
+- **Labels and markings URL** (optional): left empty.
+- **Regulated medical device**: no.
+- **Privacy policy URL**: `https://upzoneapp.fr/confidentialite.html`. **User privacy choices URL** (optional):
+  `https://upzoneapp.fr/supprimer-mon-compte.html`.
+- **App Privacy** (published): the app collects data. Eleven data types, each « App Functionality », linked to the
+  user's identity, **not** used for tracking: Name, Email Address, Phone Number, Sensitive Info (gender and
+  « Qui souhaites-tu voir ? »), Emails or Text Messages, Photos or Videos, Other User Content, User ID, Device ID,
+  Product Interaction (venue visits), Other Data (date of birth, département, height). Same content as the Google Play
+  data safety form.
+- To change the day payments become real: add « Purchases », and review the answers for the purchase tool's code
+  (RevenueCat), which Apple counts as the developer's responsibility.
+- Still asked by Apple before any review: a build, the contact information for App Review, a primary category, the
+  description, keywords and support URL (the public contact address is still to be chosen by the operator), French to
+  add as a language (the listing is in English (U.S.) only).
