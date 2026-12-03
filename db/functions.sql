@@ -383,6 +383,9 @@ CREATE OR REPLACE FUNCTION private.app_settings_public()
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+  select jsonb_build_object('simulation',private.setting('simulation'),'max_session_minutes',private.setting('max_session_minutes'),'pass_rule',private.setting('pass_rule'),
+                            'test_entry',private.test_entry_venue() is not null)
+$function$;
   select jsonb_build_object('simulation',private.setting('simulation'),'max_session_minutes',private.setting('max_session_minutes'),'pass_rule',private.setting('pass_rule'))
 $function$;
 
@@ -2647,6 +2650,54 @@ CREATE OR REPLACE FUNCTION public.admin_push_log(p_limit integer DEFAULT 30)
 AS $function$ select private.admin_push_log(p_limit) $function$;
 
 
+CREATE OR REPLACE FUNCTION private.test_entry_venue()
+ RETURNS uuid
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v text := private.setting('test_entry_venue') #>> '{}';
+begin
+  if v is null or (private.setting('simulation'))::boolean is distinct from true then return null; end if;
+  return v::uuid;
+exception when others then
+  return null;  -- a setting that is not a place id switches the mode off, it never raises
+end $function$;
+
+CREATE OR REPLACE FUNCTION private.test_enter()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare uid uuid := private.require_person(); vid uuid := private.test_entry_venue(); me public.profiles;
+        venue private.venues; inv private.venue_invites; mine public.venue_sessions;
+begin
+  if vid is null then return jsonb_build_object('entered',false,'reason','off'); end if;
+  perform 1 from auth.users where id=uid for update;
+  select * into me from public.profiles where user_id=uid;
+  if not found or not private.profile_complete(me) or me.account_type is distinct from 'personal' then return jsonb_build_object('entered',false,'reason','profile'); end if;
+  mine := private.live_session(uid);
+  if mine.id is not null then return jsonb_build_object('entered',false,'reason','already_in_a_place'); end if;
+  select * into venue from private.venues where id=vid and active;
+  if not found then return jsonb_build_object('entered',false,'reason','place_closed'); end if;
+  select * into inv from private.venue_invites where venue_id=vid and revoked_at is null and expires_at>now() order by expires_at desc limit 1;
+  if not found then return jsonb_build_object('entered',false,'reason','no_qr_code'); end if;
+  update public.venue_sessions set ended_at=now() where user_id=uid and ended_at is null;
+  insert into public.venue_sessions(user_id,venue_id,invite_id,venue_name,expires_at)
+  values(uid,venue.id,inv.id,venue.name,now()+make_interval(mins=>coalesce(inv.duration_minutes,least(venue.duration_minutes,coalesce((private.setting('max_session_minutes'))::int,180)))))
+  returning * into mine;
+  insert into public.passes(user_id,venue_id,session_id,kind,simulated,amount_cents,expires_at) values(uid,venue.id,mine.id,'venue_pass',true,0,mine.expires_at);
+  return jsonb_build_object('entered',true,'session',to_jsonb(mine));
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.test_enter()
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select private.test_enter() $function$;
+
+
 -- On a fresh project, functions are open to everyone by default: close them first, then grant.
 revoke all on all functions in schema private from public, anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
@@ -3154,3 +3205,6 @@ grant execute on function public.refund_purchase(p_store text, p_transaction tex
 grant execute on function private.admin_push_log(p_limit integer) to authenticated;
 grant execute on function public.admin_push_log(p_limit integer) to authenticated;
 grant execute on function public.admin_push_log(p_limit integer) to service_role;
+grant execute on function private.test_enter() to authenticated;
+grant execute on function public.test_enter() to authenticated;
+grant execute on function public.test_enter() to service_role;
