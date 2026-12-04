@@ -35,7 +35,7 @@ dashboards, never sent in a chat and never put in this repository.
   PASS), eleven cases in a browser with a pretend phone app. **Not verified: a real purchase on a real phone.**
 
 ### Order of the steps (Google Play)
-1. Install `db/2026-12-04-purchases-switch.sql` in Supabase (changes nothing by itself).
+1. Install `db/2026-12-04-purchases-switch.sql` in Supabase (changes nothing by itself). **Done on 4 December 2026**: `db/verify-purchases-switch.sql` answered PASS on ProRod; the switch is off.
 2. Build the Android app (workflow « Android build ») and upload the `.aab` to the closed test in Play Console.
    Google only lets in-app products be created once a version declaring the billing permission has been uploaded
    (Play Console Help, « Create an in-app product »); the purchase library adds that permission.
