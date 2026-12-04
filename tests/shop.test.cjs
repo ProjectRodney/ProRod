@@ -86,3 +86,13 @@ test('the phone app grants nothing: it holds no server key and calls no UPZONE f
  assert.match(id.revenueCatIosKey,/^appl_[A-Za-z0-9]+$/,'the public iPhone key, same kind');
  assert.ok(!/^sk_/.test(id.revenueCatAndroidKey)&&!/sk_[A-Za-z0-9]{10,}/.test(JSON.stringify(id)),'never a secret RevenueCat key');
 });
+// 4 Dec 2026: the first iPhone build failed (« Compatible versions of some pods could not be resolved »). Version 12 of
+// the library asks for an iPhone part (PurchasesHybridCommon 21.x) that is not published in the registry Expo's build
+// reads (CocoaPods; latest there: 20.16.0). 11.1.1 asks for 20.16.0, which is. Pinned exactly: raise it only after
+// checking that the part it names is published there.
+test('the purchase library is pinned to a version whose iPhone part can be downloaded by the build',()=>{
+ const pkg=JSON.parse(fs.readFileSync('mobile/package.json','utf8'));
+ assert.equal(pkg.dependencies['react-native-purchases'],'11.1.1');
+ const lock=JSON.parse(fs.readFileSync('mobile/package-lock.json','utf8'));
+ assert.equal(lock.packages['node_modules/react-native-purchases'].version,'11.1.1');
+});
