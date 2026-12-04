@@ -384,9 +384,7 @@ CREATE OR REPLACE FUNCTION private.app_settings_public()
  SET search_path TO ''
 AS $function$
   select jsonb_build_object('simulation',private.setting('simulation'),'max_session_minutes',private.setting('max_session_minutes'),'pass_rule',private.setting('pass_rule'),
-                            'test_entry',private.test_entry_venue() is not null)
-$function$;
-  select jsonb_build_object('simulation',private.setting('simulation'),'max_session_minutes',private.setting('max_session_minutes'),'pass_rule',private.setting('pass_rule'))
+                            'test_entry',private.test_entry_venue() is not null,'purchases',private.purchases_on())
 $function$;
 
 CREATE OR REPLACE FUNCTION private.apply_venue(p_name text, p_category text, p_address text, p_hours text, p_contact text, p_duration integer)
@@ -2562,6 +2560,18 @@ CREATE OR REPLACE FUNCTION public.admin_purchases(p_limit integer DEFAULT 100)
 AS $function$ select private.admin_purchases(p_limit) $function$;
 
 
+CREATE OR REPLACE FUNCTION private.purchases_on()
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  return coalesce((private.setting('purchases'))::boolean, false);
+exception when others then
+  return false;
+end $function$;
+
 CREATE OR REPLACE FUNCTION private.push_collect()
  RETURNS void
  LANGUAGE plpgsql
@@ -2687,7 +2697,10 @@ begin
   insert into public.venue_sessions(user_id,venue_id,invite_id,venue_name,expires_at)
   values(uid,venue.id,inv.id,venue.name,now()+make_interval(mins=>coalesce(inv.duration_minutes,least(venue.duration_minutes,coalesce((private.setting('max_session_minutes'))::int,180)))))
   returning * into mine;
-  insert into public.passes(user_id,venue_id,session_id,kind,simulated,amount_cents,expires_at) values(uid,venue.id,mine.id,'venue_pass',true,0,mine.expires_at);
+  -- The simulated pass, unless the purchase buttons are being tested: the tester then buys it like anyone will.
+  if not private.purchases_on() then
+    insert into public.passes(user_id,venue_id,session_id,kind,simulated,amount_cents,expires_at) values(uid,venue.id,mine.id,'venue_pass',true,0,mine.expires_at);
+  end if;
   return jsonb_build_object('entered',true,'session',to_jsonb(mine));
 end $function$;
 

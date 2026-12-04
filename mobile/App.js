@@ -6,7 +6,9 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import * as Notifications from 'expo-notifications';
 import * as Updates from 'expo-updates';
+import Purchases from 'react-native-purchases';
 import { notifRequest, planTestReminders } from './reminders';
+import { shopRequest } from './shop';
 
 const APP_URL = Constants.expoConfig?.extra?.appUrl || 'https://upzoneapp.fr/account.html';
 const APP_HOST = new URL(APP_URL).host;
@@ -35,6 +37,9 @@ Notifications.setNotificationHandler({
 // built with the push service configured; an older version answers with an error, and simply receives nothing.
 const PROJECT_ID = Constants.expoConfig?.extra?.eas?.projectId;
 const getPushToken = async () => (await Notifications.getExpoPushTokenAsync(PROJECT_ID ? { projectId: PROJECT_ID } : undefined)).data;
+// The store's key for purchases (RevenueCat's public key for this phone's store: made to be inside the app, it can
+// only open the store's payment window). No key for this store: the app sells nothing and the page is told so.
+const SHOP_KEY = Constants.expoConfig?.extra?.shopKeys?.[Platform.OS] || '';
 // What happened, in a few characters: shown in the app's settings and in the invitation below.
 let notifDiag = '';
 let planning = false;
@@ -88,6 +93,13 @@ export default function App() {
     let msg = null;
     try { msg = JSON.parse(event.nativeEvent.data); } catch { return; }
     if (msg && msg.upzone === 'notif' && ['status', 'enable', 'test'].includes(msg.action)) answerSite(msg.action);
+    // Purchases (shop.js): the page asks what can be bought, or asks to open the store's payment window. The answer
+    // only says whether the store accepted; the pass itself is switched on by the server, never by this app.
+    if (msg && msg.upzone === 'shop' && ['status', 'buy'].includes(msg.action)) {
+      shopRequest({ Purchases, key: SHOP_KEY, action: msg.action, user: msg.user, product: msg.product, id: typeof msg.id === 'string' ? msg.id.slice(0, 40) : null, platform: Platform.OS }).then((state) => {
+        web.current?.injectJavaScript(`window.__upzoneShop=${JSON.stringify(state)};window.dispatchEvent(new Event('upzone-shop'));true;`);
+      });
+    }
   }, [answerSite]);
   useEffect(() => {
     // At the opening of the app and at every return to it (most people never close the app completely): ask Android,
