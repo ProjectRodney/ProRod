@@ -15,7 +15,7 @@ test('Android: the upright-only screen is declared optional, so Google Play does
   assert.match(cfg,/withAndroidManifest/);
   assert.match(cfg,/'android\.hardware\.screen\.portrait', 'android\.hardware\.screen\.landscape'/);
   assert.match(cfg,/'android:required': 'false'/);
-  assert.match(cfg,/module\.exports = \(\) => optionalScreen\(\{/);
+  assert.match(cfg,/module\.exports = \(\) => applePush\(optionalScreen\(\{/);
 });
 test('iPhone: the build can be sent to TestFlight from GitHub (App Store Connect app named, latest build without rebuilding)',()=>{
   const eas=JSON.parse(fs.readFileSync('mobile/eas.json','utf8')),wf=fs.readFileSync('.github/workflows/ios-build.yml','utf8');
@@ -57,4 +57,12 @@ test('the app tells the website which version runs, and the settings show it (to
   assert.match(app,/applicationNameForUserAgent=\{APP_MARK\}/);
   assert.match(inst,/\/UPZONEApp\/\.test\(navigator\.userAgent\)/,'the install banner still recognises the app');
   assert.match(web,/function appVersionLine\(\)\{const m=\/UPZONEApp\\\/\(\[\\d\.\]\+\)\(\?: \\\(\(\[\^\)\]\+\)\\\)\)\?\/\.exec\(navigator\.userAgent\|\|''\);if\(!m\)return '';/,'nothing is shown in a browser');
+});
+
+test('iPhone build asks Apple for the push capability only once the operator has switched it on',()=>{
+  const cfg=fs.readFileSync('mobile/app.config.js','utf8'),id=JSON.parse(fs.readFileSync('mobile/identity.json','utf8'));
+  assert.match(cfg,/id\.applePush === true \? config : withEntitlementsPlist/);
+  assert.match(cfg,/delete cfg\.modResults\['aps-environment'\]/);
+  assert.match(cfg,/module\.exports = \(\) => applePush\(optionalScreen\(/);
+  assert.notStrictEqual(id.applePush,true,'switch it on only with the capability on the app identifier and a renewed profile');
 });

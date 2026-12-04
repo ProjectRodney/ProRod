@@ -50,7 +50,12 @@ optional, purpose « app functionality »: the address of the phone for notifica
 ### 6. iPhone
 1. On a computer with the Expo account: `eas credentials` → iOS → set up a **push notifications key** (it asks to sign
    in to the Apple developer account; Apple's two-factor code is needed, so this cannot be done from GitHub).
-2. Run the workflow « iPhone build (Expo) » and send the build to TestFlight.
+2. In the same `eas credentials` session, let Expo renew the **provisioning profile** with the Push Notifications
+   capability (the profile made on 14 November 2026 does not have it: a build that asks for it stops with « does not
+   support the Push Notifications capability », seen on 4 December 2026).
+3. Set `"applePush": true` in `mobile/identity.json`. Until then the iPhone build leaves the capability out
+   (`mobile/app.config.js`) and an iPhone receives only the reminders planned on the phone.
+4. Run the workflow « iPhone build (Expo) » and send the build to TestFlight.
 
 ## How to check
 1. Install the new build, sign in, allow notifications.

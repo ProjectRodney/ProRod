@@ -2,7 +2,7 @@
 // The identity values live in identity.json. They are not secrets, but they are permanent once a build
 // is uploaded to Apple or Google, so they are filled in once, by the operator, and never guessed.
 const id = require('./identity.json');
-const { withAndroidManifest } = require('expo/config-plugins');
+const { withAndroidManifest, withEntitlementsPlist } = require('expo/config-plugins');
 
 // The app is shown upright only. Android reads that as « needs a portrait screen » and Google Play then hides the app
 // from devices that do not declare one (some tablets, Chromebooks). Marking both orientations as optional keeps the
@@ -15,7 +15,18 @@ const optionalScreen = config => withAndroidManifest(config, cfg => {
   return cfg;
 });
 
-module.exports = () => optionalScreen({
+// iPhone (4 Dec 2026): the notifications library asks Apple for the « Push Notifications » capability in every build.
+// The signing profile Expo holds for the app was made without it, so the build stopped (« does not support the Push
+// Notifications capability »). Notifications sent by UPZONE to iPhones are not in service yet (docs/app-push-setup.md,
+// step 6), and the test reminders are planned on the phone itself and do not need that capability: it is left out
+// until identity.json says `applePush: true`, once the capability is on the app identifier and the profile is renewed.
+// Added before the library's own step, so that it runs after it.
+const applePush = config => (id.applePush === true ? config : withEntitlementsPlist(config, cfg => {
+  delete cfg.modResults['aps-environment'];
+  return cfg;
+}));
+
+module.exports = () => applePush(optionalScreen({
   name: 'UPZONE',
   slug: id.slug || 'upzone',
   owner: id.owner || undefined,
@@ -56,4 +67,4 @@ module.exports = () => optionalScreen({
   // Last day of the test reminders (closed test opened on 20 November 2026; a margin for testers who join late).
   // Purchases: RevenueCat's public keys, one per store (identity.json). A store without a key sells nothing.
   extra: { testRemindersUntil: '2026-12-12', appUrl: id.appUrl, shopKeys: { android: id.revenueCatAndroidKey || '', ios: id.revenueCatIosKey || '' }, eas: id.easProjectId ? { projectId: id.easProjectId } : undefined },
-});
+}));
