@@ -298,3 +298,5 @@ body[data-screen=messages] .account-card button.person small{-webkit-line-clamp:
 .account-card:has(.boot){background:transparent;border-color:transparent;box-shadow:none}
 .loading{display:grid;place-items:center;gap:12px;padding:34px 0 26px;color:#5c5440;font-size:14px}
 @keyframes upz-breathe{0%,100%{transform:scale(.94);opacity:.6}50%{transform:scale(1);opacity:1}}
+/* Purchase button (4 Dec 2026): the line under it that names the store. */
+.account-card .shop-line{margin:8px 0 0;font-size:.875rem;text-align:center}

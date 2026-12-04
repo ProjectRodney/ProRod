@@ -3,6 +3,9 @@
 // the « tu » version of each sentence that addresses the reader. A sentence missing here is shown unchanged.
 // Sentences that speak to two people at once (« vous dites oui tous les deux ») stay in the plural on purpose.
 export const TU = {
+'Indisponible pour l’instant. Réessayez dans un instant.':'Indisponible pour l’instant. Réessaie dans un instant.',
+'Disponible dans la dernière version de l’application UPZONE. Mettez-la à jour depuis le store.':'Disponible dans la dernière version de l’application UPZONE. Mets-la à jour depuis le store.',
+'Cela s’achète dans l’application UPZONE, sur votre téléphone.':'Cela s’achète dans l’application UPZONE, sur ton téléphone.',
 'Saisissez l’adresse e-mail de votre compte. Nous vous envoyons un e-mail pour choisir un nouveau mot de passe.':'Saisis l’adresse e-mail de ton compte. Nous t’envoyons un e-mail pour choisir un nouveau mot de passe.',
 'Consultez vos e-mails':'Consulte tes e-mails',
 'Ouvrez l’e-mail « UPZONE · Nouveau mot de passe ». Regardez aussi dans les spams.':'Ouvre l’e-mail « UPZONE · Nouveau mot de passe ». Regarde aussi dans les spams.',

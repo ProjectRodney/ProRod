@@ -80,7 +80,7 @@ test('every step is noted as it happens, so a blocked step is visible in the set
 });
 
 // --- The app's start-up wiring, run for real: App.js is compiled as the phone would and started with stand-ins. ---
-function startApp({before,after,hang,appState='active'}={}){
+function startApp({before,after,hang,appState='active',store={},shopKey='goog_pretend'}={}){
  // Compiled with the site's own build tool (esbuild), so this runs wherever the tests run, without the phone app's packages.
  const file=path.join(__dirname,'..','mobile','App.js');
  const code=require('esbuild').transformSync(fs.readFileSync(file,'utf8'),{loader:'jsx',format:'cjs',jsx:'automatic',sourcefile:file}).code;
@@ -96,10 +96,11 @@ function startApp({before,after,hang,appState='active'}={}){
  const mocks={
   'react':React,'react/jsx-runtime':{jsx:el,jsxs:el,Fragment:'frag'},
   'react-native':{ActivityIndicator:'A',AppState:{currentState:appState,addEventListener:(e,f)=>{seen.listeners.push(f);return {remove(){}};}},BackHandler:{addEventListener:()=>({remove(){}})},Linking:{openURL:()=>Promise.resolve(),openSettings:()=>{seen.opened++;return Promise.resolve();}},Platform:{OS:'android',Version:34},Pressable:'P',StyleSheet:{create:(x)=>x,absoluteFillObject:{}},Text:'T',View:'V'},
-  'expo-status-bar':{StatusBar:'S'},'expo-constants':{__esModule:true,default:{expoConfig:{extra:{testRemindersUntil:'2099-12-31',appUrl:'https://upzoneapp.fr/account.html',eas:{projectId:'project-1'}}}}},
+  'expo-status-bar':{StatusBar:'S'},'expo-constants':{__esModule:true,default:{expoConfig:{extra:{testRemindersUntil:'2099-12-31',appUrl:'https://upzoneapp.fr/account.html',eas:{projectId:'project-1'},shopKeys:{android:shopKey,ios:''}}}}},
   'react-native-safe-area-context':{SafeAreaProvider:'SP',SafeAreaView:'SV'},'react-native-webview':{WebView:'W'},
   'expo-notifications':Object.assign(notif,{getExpoPushTokenAsync:async(o)=>{seen.tokenAsked=o;return {data:'ExponentPushToken[pretendphone00000000]'};}}),'expo-updates':{isEmbeddedLaunch:false,updateId:'01a2080f-ef01'},
   './reminders':require('../mobile/reminders.js'),
+  'react-native-purchases':{__esModule:true,default:store},'./shop':require('../mobile/shop.js'),
  };
  const m=new Module(file);m.filename=file;m.paths=Module._nodeModulePaths(path.dirname(file));
  m.require=(id)=>{if(id in mocks)return mocks[id];throw new Error('unexpected import in App.js: '+id);};
@@ -287,4 +288,34 @@ test('website: the phone is handed to the server for the signed-in member and ta
  assert.match(web,/data-notif-group="\$\{k\}"/);
  for(const k of ['meet','messages','talents'])assert.ok(web.includes(`['${k}',`));
  assert.doesNotMatch(web,/data-notif-group="account"/,'account information cannot be switched off');
+});
+
+// --- Purchases (4 Dec 2026): the page asks, the app opens the store's window and reports. The rules are in tests/shop.test.cjs. ---
+const BUYER='11111111-2222-4333-8444-555555555555';
+function pretendStore(){const log=[];let who=null;return {log,
+ configure(o){log.push('configure:'+o.appUserID);who=o.appUserID;},getAppUserID:async()=>who,logIn:async(u)=>{log.push('login:'+u);who=u;return {};},
+ getOfferings:async()=>({current:{availablePackages:[{product:{identifier:'upzone_venue_pass',priceString:'2,99 €'}}]}}),
+ purchasePackage:async(p)=>{log.push('buy:'+p.product.identifier);return {};}};}
+const shopAnswer=(a)=>{const js=a.seen.injected.filter(x=>x.includes('window.__upzoneShop=')).pop();return js?JSON.parse(js.slice(js.indexOf('=')+1,js.indexOf(";window.dispatchEvent(new Event('upzone-shop'))"))):null;};
+
+test('the page asks to buy the pass: the store window is opened for the account that is open, and the page is told',async()=>{
+ require('../mobile/shop.js').reset();
+ const store=pretendStore(),a=startApp({store});await a.settle();
+ a.fromPage({upzone:'shop',action:'buy',user:BUYER,product:'venue_pass',id:'abc'});await a.settle();
+ assert.deepEqual(store.log,['configure:'+BUYER,'buy:upzone_venue_pass']);
+ const r=shopAnswer(a);
+ assert.equal(r.bought,true);assert.equal(r.id,'abc');assert.equal(r.user,BUYER);assert.equal(r.prices.venue_pass,'2,99 €');
+});
+test('a purchase request from another website, or an unknown action, is not listened to',async()=>{
+ require('../mobile/shop.js').reset();
+ const store=pretendStore(),a=startApp({store});await a.settle();
+ a.fromPage({upzone:'shop',action:'buy',user:BUYER,product:'venue_pass'},'https://example.com/');
+ a.fromPage({upzone:'shop',action:'grant',user:BUYER,product:'venue_pass'});await a.settle();
+ assert.deepEqual(store.log,[]);assert.equal(shopAnswer(a),null);
+});
+test('an app built without a store key sells nothing and says so',async()=>{
+ require('../mobile/shop.js').reset();
+ const store=pretendStore(),a=startApp({store,shopKey:''});await a.settle();
+ a.fromPage({upzone:'shop',action:'status',user:BUYER});await a.settle();
+ assert.deepEqual(store.log,[]);assert.equal(shopAnswer(a).ready,false);assert.equal(shopAnswer(a).why,'no_store');
 });

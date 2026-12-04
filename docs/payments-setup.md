@@ -21,6 +21,44 @@ dashboards, never sent in a chat and never put in this repository.
   - webhook « UPZONE Supabase » towards the server function, limited to purchases and refunds, **switched off** until
     the steps below are done.
 
+## Update of 4 December 2026: the purchase buttons are built, and hidden
+- Phone app: `mobile/shop.js` + `react-native-purchases` (RevenueCat). It only opens the store's payment window, for the
+  account that is open. It needs **a new build**: the app installed today cannot sell, and because the new build has a
+  new native part, remote updates (`mobile-update`) no longer reach the app installed before it.
+- Pages: one button everywhere the pass is offered (« Obtenir mon pass · price ») and one for professionals (« Être
+  visible ce soir · price »). The price is the store's own text. After the store accepts, the page waits for the server
+  to switch the pass on; it never does so itself, and never offers a second payment while the pass is on its way.
+- Server switch: `db/2026-12-04-purchases-switch.sql` (install once), then `db/purchases-on.sql` / `db/purchases-off.sql`.
+  Off (the default): nobody sees a purchase button and nothing changes. On: phone apps that can sell show the button;
+  browsers and older apps keep the simulated pass while « simulation » is on.
+- Verified here: 26 automated tests with a pretend store, the switch on a local database (`db/verify-purchases-switch.sql`:
+  PASS), eleven cases in a browser with a pretend phone app. **Not verified: a real purchase on a real phone.**
+
+### Order of the steps (Google Play)
+1. Install `db/2026-12-04-purchases-switch.sql` in Supabase (changes nothing by itself).
+2. Build the Android app (workflow « Android build ») and upload the `.aab` to the closed test in Play Console.
+   Google only lets in-app products be created once a version declaring the billing permission has been uploaded
+   (Play Console Help, « Create an in-app product »); the purchase library adds that permission.
+3. Play Console → Monetise → create `upzone_venue_pass` and `upzone_pro_evening` at the operator's prices, and activate them.
+4. Play Console → Settings → Licence testing: add the testers' Google accounts (their purchases are not charged).
+5. Run `db/purchases-on.sql`. Testers on the new app now see the real button; a test purchase grants the pass because
+   `REVENUECAT_ALLOW_SANDBOX` is still `true`.
+6. Check the test below, then follow « The day payments become real ».
+
+## The day payments become real (public release)
+In this order, by the operator:
+1. Supabase → project ProRod → Edge Functions → Secrets → delete `REVENUECAT_ALLOW_SANDBOX`. From then on a test
+   purchase must grant nothing: check it with one licence-test purchase (the pass must NOT arrive). If it still
+   arrives, redeploy the function `revenuecat-webhook` and check again.
+2. Run `db/test-entry-off.sql` (nobody enters the test place by opening the app any more).
+3. Switch « simulation » off: `update private.app_settings set value='false' where key='simulation';` (no more free
+   simulated pass anywhere).
+4. `db/purchases-on.sql` stays on.
+5. Before that day, by the operator and a lawyer: the payment rule (never by gender), the sale terms — including the
+   consumer's 14-day right of withdrawal and its exception for digital content supplied at once with the buyer's
+   express consent (Code de la consommation, art. L221-28, 13°) —, RevenueCat added to the privacy policy and to
+   Google's « Data safety » form, a public contact address for refunds.
+
 ## To do, by the operator
 ### 1. Supabase
 1. Edge Functions → deploy `revenuecat-webhook` from the repository, with « Verify JWT » off.

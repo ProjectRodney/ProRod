@@ -54,5 +54,6 @@ module.exports = () => optionalScreen({
   // Reminders of the closed test: planned on the phone, in the app's purple. See App.js.
   plugins: [['expo-notifications', { color: '#5005b0', defaultChannel: 'rappels' }]],
   // Last day of the test reminders (closed test opened on 20 November 2026; a margin for testers who join late).
-  extra: { testRemindersUntil: '2026-12-12', appUrl: id.appUrl, eas: id.easProjectId ? { projectId: id.easProjectId } : undefined },
+  // Purchases: RevenueCat's public keys, one per store (identity.json). A store without a key sells nothing.
+  extra: { testRemindersUntil: '2026-12-12', appUrl: id.appUrl, shopKeys: { android: id.revenueCatAndroidKey || '', ios: id.revenueCatIosKey || '' }, eas: id.easProjectId ? { projectId: id.easProjectId } : undefined },
 });
