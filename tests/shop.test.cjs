@@ -83,5 +83,6 @@ test('the phone app grants nothing: it holds no server key and calls no UPZONE f
  for(const src of [shop,app]){assert.ok(!/record_purchase|service_role|supabase\.co\/rest|fetch\(/.test(src));}
  const id=JSON.parse(fs.readFileSync('mobile/identity.json','utf8'));
  assert.match(id.revenueCatAndroidKey,/^goog_[A-Za-z0-9]+$/,'the public Android key (made to be inside the app)');
+ assert.match(id.revenueCatIosKey,/^appl_[A-Za-z0-9]+$/,'the public iPhone key, same kind');
  assert.ok(!/^sk_/.test(id.revenueCatAndroidKey)&&!/sk_[A-Za-z0-9]{10,}/.test(JSON.stringify(id)),'never a secret RevenueCat key');
 });
