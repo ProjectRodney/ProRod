@@ -27,3 +27,11 @@ test('a session the server really rejects still signs the member out',()=>{
 test('a successful load clears the retry state',()=>{
   assert.match(app,/return;\}bootTries=0;clearTimeout\(bootTimer\);/,'no timer is left running once the app has loaded');
 });
+
+test('nothing else redraws the screen while the account is being read (half-read screens flashed before the list, 5 Dec 2026)',()=>{
+  const s=fs.readFileSync('src/account.js','utf8');
+  assert.match(s,/let loading=0;\nasync function load\(\)\{loading\+\+;try\{return await loadNow\(\);\}finally\{loading--;\}\}/);
+  assert.match(s,/addEventListener\('upzone-notif',\(\)=>\{syncDevice\(\);if\(!loading&&/,'the phone app\u2019s launch message waits');
+  assert.match(s,/s\.id!==shopWait\)\{if\(!loading&&!typing\(\)&&view!=='scan'\)render\(\);return;\}/,'so does the store\u2019s answer');
+});
+
