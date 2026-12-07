@@ -90,7 +90,8 @@ write any price in the listing until the operator has fixed it.
 - Phone screenshots, 1080 × 1920, in `design/google-play/` (`screenshot-1-scan.png` to `screenshot-4-profil.png`):
   the scan screen, « Le lieu » during a visit, the veiled list of people, « Profil ». They are taken from the real
   app with invented data only (the venue, the member « Camille » and the silhouettes are fictional, no real person).
-  Retake them if the screens change. Alt texts: « Écran pour scanner le QR code du lieu », « Le lieu pendant une
+  Retaken on 7 December 2026 (current header with the member's photo; the pass button without the « simulation »
+  mention, to match the wording chosen for the public release). Retake them if the screens change. Alt texts: « Écran pour scanner le QR code du lieu », « Le lieu pendant une
   visite, avec le temps restant », « Personnes présentes, voilées avant le pass », « Profil du membre ».
 
 **Category**: Application → `Rencontres` (Dating). Tags: leave Google's suggestions that fit.
