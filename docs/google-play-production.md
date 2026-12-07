@@ -20,7 +20,9 @@ Marked **[to confirm]**: facts only the operator knows. Do not send an answer yo
 
 ## Section 1: About your closed test
 
-**How easy was it to recruit testers?** Choose the option that is true. **[to confirm]**
+**How easy was it to recruit testers?** The operator's answer (7 December): somewhat difficult. Choose the option
+closest to « difficult ». Reason he gives: finding Android testers was possible, finding reliable people who
+open the app every day was the hard part.
 
 **Tester engagement** (did testers use all features; did their use match what you expect in production):
 > Testers were people from our target audience: adults who go out to bars, clubs and events in the Paris area
@@ -32,8 +34,8 @@ Marked **[to confirm]**: facts only the operator knows. Do not send an answer yo
 > production, members enter only by scanning the venue's QR code on site; the test mode is switched off on release day.
 
 **Summary of feedback and how it was collected:**
-> Feedback came through the app's own feedback form (« Donner mon avis »), Google Play's testing feedback, and direct
-> messages to the team **[to confirm the channels]**. Main points reported and fixed during the test:
+> Feedback came through the app itself (the operator checked in with testers inside the app, and the « Donner mon
+> avis » form), then WhatsApp voice messages for the details. Main points reported and fixed during the test:
 > - On some Samsung phones (Galaxy S21) the photo chosen as profile picture could not be read: the app now copies the
 >   photo in small pieces and offers to pick it from the files if the gallery fails (21–22 November).
 > - The QR scanner could show a black picture after the camera permission question: fixed (25 November).
@@ -59,7 +61,9 @@ Marked **[to confirm]**: facts only the operator knows. Do not send an answer yo
 > reporting and ending a conversation are free for everyone. Venues get a simple way to break the ice in their place
 > without seeing anyone's profile.
 
-**Estimated installs in the first year:** the operator's own estimate. **[to confirm]**
+**Estimated installs in the first year:** the operator's own estimate; he finds it hard to give one (one event can
+bring 800 people, another far fewer). Google says this answer is not shown publicly and does not affect visibility.
+Pick the range that contains a cautious count of the events already planned.
 
 ## Section 3: About your production readiness
 
