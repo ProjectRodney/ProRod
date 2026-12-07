@@ -1,17 +1,18 @@
-// The Android test reminders, run for real with a pretend phone (23 Nov 2026). No emulator: the phone's services are
-// replaced by stand-ins whose answers each test chooses, and the app's own code (mobile/reminders.js, mobile/App.js) runs.
+// Notifications in the phone app, run for real with a pretend phone (23 Nov 2026; production version 7 Dec 2026: the
+// closed-test reminders are gone). No emulator: the phone's services are replaced by stand-ins whose answers each test
+// chooses, and the app's own code (mobile/reminders.js, mobile/App.js) runs.
 const test=require('node:test'),assert=require('node:assert'),fs=require('node:fs'),path=require('node:path'),Module=require('node:module');
-const {planTestReminders,notifRequest,TEST_TEXT}=require('../mobile/reminders.js');
-const NOW=new Date('2026-11-23T11:00:00').getTime();
+const {openingCheck,notifRequest,TEST_TEXT,CHANNELS}=require('../mobile/reminders.js');
 
 // A pretend phone. `before` / `after`: what it answers before and after the question; `hang`: a step that never answers.
 function phone({before={status:'undetermined',granted:false,canAskAgain:true},after={status:'granted',granted:true,canAskAgain:true},hang=null,fail=null}={}){
  const log=[],never=new Promise(()=>{});
  const step=(name,value)=>{log.push(name);if(fail===name)return Promise.reject(new Error('boom '+name));if(hang===name)return never;return Promise.resolve(value);};
  return {log,planned:[],Notifications:{
-  AndroidImportance:{DEFAULT:3},SchedulableTriggerInputTypes:{DATE:'date',TIME_INTERVAL:'interval'},
+  AndroidImportance:{DEFAULT:3,HIGH:4},SchedulableTriggerInputTypes:{DATE:'date',TIME_INTERVAL:'interval'},
   cancelAllScheduledNotificationsAsync:()=>step('cancel'),
-  setNotificationChannelAsync:()=>step('channel'),
+  deleteNotificationChannelAsync:(id)=>step('delete:'+id),
+  setNotificationChannelAsync:(id)=>step('channel:'+id),
   getPermissionsAsync:()=>step('get',before),
   requestPermissionsAsync:()=>step('request',after),
   scheduleNotificationAsync(x){this._p.push(x);return step('plan');},_p:[],
@@ -19,64 +20,35 @@ function phone({before={status:'undetermined',granted:false,canAskAgain:true},af
 }
 // Timers fire at once in these tests, so a « never answers » step is reported immediately instead of after 5 s.
 const fast=(fn)=>{setImmediate(fn);};
-const run=(p,extra={})=>planTestReminders({Notifications:p.Notifications,os:'android',version:34,until:'2026-12-12',now:()=>NOW,wait:fast,...extra});
+const open=(p,os='android')=>openingCheck({Notifications:p.Notifications,os,wait:fast});
 
-test('first opening: the phone is asked, the person allows, reminders are planned from tomorrow to the last day',async()=>{
- const p=phone(),r=await run(p);
- assert.equal(r.allowed,true);
- assert.deepEqual(p.log.slice(0,4),['cancel','channel','get','request'],'channel before the question');
- const planned=p.Notifications._p;
- assert.equal(planned.length,38,'19 days x 2 (24 Nov to 12 Dec)');
- assert.equal(planned[0].trigger.date.toISOString(),new Date('2026-11-24T12:30:00').toISOString());
- assert.equal(planned[37].trigger.date.toISOString(),new Date('2026-12-12T19:30:00').toISOString());
- assert.match(r.diag,/^a=34 ch=ok get=undetermined\/1 req=granted\/1\/\d+ms plan=38$/);
+test('opening: what a test version left is cleared, the categories are made, the phone is never asked by itself',async()=>{
+ const p=phone(),r=await open(p);
+ assert.deepEqual(r,{allowed:false});
+ assert.deepEqual(p.log,['cancel','delete:rappels',...CHANNELS.map(c=>'channel:'+c[0]),'get']);
+ assert.ok(!p.log.includes('request'),'no question at opening: the person chooses from the band');
+ assert.equal(p.Notifications._p.length,0,'nothing is planned');
+ assert.ok(!CHANNELS.some(c=>c[0]==='rappels'),'the test category is not made again');
 });
 
-test('the phone says « do not ask again » before any question was shown: the app asks anyway',async()=>{
- const p=phone({before:{status:'denied',granted:false,canAskAgain:false}}),r=await run(p);
- assert.ok(p.log.includes('request'));assert.equal(r.allowed,true);
+test('opening with notifications already allowed: allowed, nothing asked',async()=>{
+ const p=phone({before:{status:'granted',granted:true,canAskAgain:true}});
+ assert.deepEqual(await open(p),{allowed:true});assert.ok(!p.log.includes('request'));
 });
 
-test('the person refuses, or the phone refuses without showing anything: not allowed, nothing planned, the app must invite',async()=>{
- const p=phone({after:{status:'denied',granted:false,canAskAgain:false}}),r=await run(p);
- assert.equal(r.allowed,false);assert.equal(p.Notifications._p.length,0);
- assert.match(r.diag,/get=undetermined\/1 req=denied\/0\/\d+ms$/);
+test('opening on a phone that never had the test category: carries on',async()=>{
+ const p=phone({fail:'delete:rappels',before:{status:'granted',granted:true,canAskAgain:true}});
+ assert.deepEqual(await open(p),{allowed:true});
 });
 
-test('the question never answers while the app stays on screen: reported as silent, the app must invite',async()=>{
- const p=phone({hang:'request'}),r=await run(p,{isForeground:()=>true});
- assert.equal(r.allowed,false);assert.match(r.diag,/req=silent$/);
-});
-
-test('the question is on screen (the app is behind it): the app waits for the answer instead of inviting on top of it',async()=>{
- const p=phone();let release;const answer=new Promise(res=>{release=res;});
- p.Notifications.requestPermissionsAsync=()=>answer;
- const pending=run(p,{isForeground:()=>false});
- setTimeout(()=>release({status:'granted',granted:true,canAskAgain:true}),30);
- const r=await pending;assert.equal(r.allowed,true);assert.match(r.diag,/plan=38$/);
-});
-
-test('already allowed (switched on in the phone settings): no question, reminders planned',async()=>{
- const p=phone({before:{status:'granted',granted:true,canAskAgain:true}}),r=await run(p);
- assert.ok(!p.log.includes('request'));assert.equal(r.allowed,true);assert.match(r.diag,/get=granted\/1 plan=38$/);
-});
-
-test('a step that fails or never answers is reported, never swallowed',async()=>{
- for(const [opt,re] of [[{fail:'channel'},/err=boom channel$/],[{hang:'channel'},/err=timeout:channel$/],[{hang:'get'},/err=timeout:get$/],[{hang:'cancel'},/err=timeout:cancel$/]]){
-  const r=await run(phone(opt));assert.equal(r.allowed,false);assert.match(r.diag,re);
+test('opening: a step that fails or never answers is reported, never swallowed',async()=>{
+ for(const [opt,re] of [[{fail:'channel:meet'},/boom channel:meet/],[{hang:'get'},/timeout:get/],[{hang:'cancel'},/timeout:cancel/]]){
+  const r=await open(phone(opt));assert.equal(r.allowed,false);assert.match(r.error,re);
  }
 });
 
-test('after the last day everything is cancelled and nothing is asked; on iPhone nothing happens at all',async()=>{
- const late=phone(),r=await planTestReminders({Notifications:late.Notifications,os:'android',version:34,until:'2026-12-12',now:()=>new Date('2026-12-13T09:00:00').getTime(),wait:fast});
- assert.deepEqual(late.log,['cancel']);assert.equal(r.allowed,true);assert.match(r.diag,/until=over$/);
- const ios=phone(),r2=await planTestReminders({Notifications:ios.Notifications,os:'ios',version:'18',until:'2026-12-12',wait:fast});
- assert.deepEqual(ios.log,[]);assert.equal(r2.allowed,true);
-});
-
-test('every step is noted as it happens, so a blocked step is visible in the settings',async()=>{
- const notes=[];await run(phone({hang:'request'}),{note:t=>notes.push(t)});
- assert.deepEqual(notes,['a=34','a=34 ch=ok','a=34 ch=ok get=undetermined/1','a=34 ch=ok get=undetermined/1 req=silent']);
+test('opening on iPhone: nothing at all',async()=>{
+ const p=phone();assert.deepEqual(await open(p,'ios'),{allowed:true});assert.deepEqual(p.log,[]);
 });
 
 // --- The app's start-up wiring, run for real: App.js is compiled as the phone would and started with stand-ins. ---
@@ -96,7 +68,7 @@ function startApp({before,after,hang,appState='active',store={},shopKey='goog_pr
  const mocks={
   'react':React,'react/jsx-runtime':{jsx:el,jsxs:el,Fragment:'frag'},
   'react-native':{ActivityIndicator:'A',AppState:{currentState:appState,addEventListener:(e,f)=>{seen.listeners.push(f);return {remove(){}};}},BackHandler:{addEventListener:()=>({remove(){}})},Linking:{openURL:()=>Promise.resolve(),openSettings:()=>{seen.opened++;return Promise.resolve();}},Platform:{OS:'android',Version:34},Pressable:'P',StyleSheet:{create:(x)=>x,absoluteFillObject:{}},Text:'T',View:'V'},
-  'expo-status-bar':{StatusBar:'S'},'expo-constants':{__esModule:true,default:{expoConfig:{extra:{testRemindersUntil:'2099-12-31',appUrl:'https://upzoneapp.fr/account.html',eas:{projectId:'project-1'},shopKeys:{android:shopKey,ios:''}}}}},
+  'expo-status-bar':{StatusBar:'S'},'expo-constants':{__esModule:true,default:{expoConfig:{extra:{appUrl:'https://upzoneapp.fr/account.html',eas:{projectId:'project-1'},shopKeys:{android:shopKey,ios:''}}}}},
   'react-native-safe-area-context':{SafeAreaProvider:'SP',SafeAreaView:'SV'},'react-native-webview':{WebView:'W'},
   'expo-notifications':Object.assign(notif,{getExpoPushTokenAsync:async(o)=>{seen.tokenAsked=o;return {data:'ExponentPushToken[pretendphone00000000]'};}}),'expo-updates':{isEmbeddedLaunch:false,updateId:'01a2080f-ef01'},
   './reminders':require('../mobile/reminders.js'),
@@ -117,24 +89,27 @@ function startApp({before,after,hang,appState='active',store={},shopKey='goog_pr
  const comeBack=()=>seen.listeners.forEach(f=>f('active'));
  return {seen,p,fromPage,screen,comeBack,settle:()=>new Promise(r=>setTimeout(r,60))};
 }
-const BAND=/Autorise les notifications pour recevoir un petit rappel/;
+const BAND=/Active les notifications pour savoir quand quelqu’un te dit bonjour ou t’écrit/;
 const band=(sc)=>sc.texts.some(t=>BAND.test(t));
 
-test('app opening, notifications not allowed: a band at the bottom of the screen proposes to allow them; « Autoriser » opens the phone settings',async()=>{
+test('app opening, notifications not allowed: a band proposes them; « Activer » asks Android, and opens the settings if it will not ask',async()=>{
  const a=startApp({after:{status:'denied',granted:false,canAskAgain:false}});await a.settle();
+ assert.ok(!a.p.log.includes('request'),'the phone is not asked before the person chooses');
  const sc=a.screen();
  assert.ok(band(sc),'the band is on the screen');
- assert.deepEqual(sc.buttons.map(b=>b.label),['Plus tard','Autoriser']);
+ assert.deepEqual(sc.buttons.map(b=>b.label),['Plus tard','Activer']);
  sc.buttons[1].press();await a.settle();
+ assert.ok(a.p.log.includes('request'));
  assert.equal(a.seen.opened,1,'Android would not ask: the phone settings for UPZONE open');
- assert.ok(a.seen.injected.some(js=>js.includes('window.__upzoneNotif="a=34 ch=ok get=undetermined/1 req=denied/0/')),'the settings page receives the readout');
+ assert.equal(a.p.Notifications._p.length,0,'no reminder is ever planned');
+ assert.ok(!a.seen.injected.some(js=>js.includes('window.__upzoneNotif=')),'no test readout is sent to the page');
 });
 
-test('app opening, the person allows Android\'s question: no band, reminders planned, the readout says how many',async()=>{
+test('app opening, the person allows from the band: the band goes away, nothing is planned',async()=>{
  const a=startApp();await a.settle();
- assert.ok(!band(a.screen()));
- assert.ok(a.p.Notifications._p.length>0);
- assert.ok(a.seen.injected.some(js=>/plan=\d+/.test(js)));
+ let sc=a.screen();assert.ok(band(sc));
+ sc.buttons[1].press();await a.settle();
+ assert.ok(!band(a.screen()));assert.equal(a.p.Notifications._p.length,0);
 });
 
 test('notifications already allowed: nothing is proposed',async()=>{
@@ -142,22 +117,21 @@ test('notifications already allowed: nothing is proposed',async()=>{
  assert.ok(!band(a.screen()));
 });
 
-test('« Plus tard » hides the band; coming back to the app (without closing it) shows it again while notifications are off',async()=>{
+test('« Plus tard » hides the band until the next opening: a mere return to the app does not show it again',async()=>{
  const a=startApp({after:{status:'denied',granted:false,canAskAgain:false}});await a.settle();
  let sc=a.screen();assert.ok(band(sc));
- sc.buttons[0].press();assert.ok(!band(a.screen()),'hidden for now');
+ sc.buttons[0].press();assert.ok(!band(a.screen()),'hidden');
  a.comeBack();await a.settle();
- assert.ok(band(a.screen()),'proposed again at the next return to the app');
+ assert.ok(!band(a.screen()),'still hidden after a return');
 });
 
-test('back from the phone settings with notifications switched on: the band goes away and reminders are planned once',async()=>{
+test('back from the phone settings with notifications switched on: the band goes away',async()=>{
  const a=startApp({after:{status:'denied',granted:false,canAskAgain:false}});await a.settle();
- assert.ok(band(a.screen()));assert.equal(a.p.Notifications._p.length,0);
+ assert.ok(band(a.screen()));
  a.p.Notifications.getPermissionsAsync=()=>Promise.resolve({status:'granted',granted:true,canAskAgain:true});
  a.comeBack();await a.settle();
  assert.ok(!band(a.screen()),'no band once allowed');
- const n=a.p.Notifications._p.length;assert.ok(n>0,'planned after coming back');
- assert.equal(new Set(a.p.Notifications._p.map(x=>String(x.trigger.date))).size,n,'no reminder planned twice');
+ assert.equal(a.p.Notifications._p.length,0);
 });
 
 // --- UPZONE's settings screen asks the app: status, turn on, send a test ---
@@ -174,7 +148,7 @@ test('settings: « Envoyer un test » plans one notification five seconds later,
  assert.deepEqual(await ask(on,'test'),{allowed:true,test:'sent',platform:'android'});
  const sent=on.Notifications._p;assert.equal(sent.length,1);
  assert.equal(sent[0].content.body,TEST_TEXT);
- assert.deepEqual(sent[0].trigger,{type:'interval',seconds:5,channelId:'rappels'});
+ assert.deepEqual(sent[0].trigger,{type:'interval',seconds:5,channelId:'account'});
  const off=phone();assert.deepEqual(await ask(off,'test'),{allowed:false,test:'blocked',platform:'android'});assert.equal(off.Notifications._p.length,0);
 });
 
@@ -215,15 +189,14 @@ test('website: inside the app the settings show the app\'s own notification row;
 });
 
 // --- Notifications sent by UPZONE to the phone: categories, the phone's push address ---
-const {CHANNELS}=require('../mobile/reminders.js');
 
 test('the app creates the notification categories the server names, with the same ids',async()=>{
  const p=phone({before:{status:'granted',granted:true,canAskAgain:true}});const made=[];
  p.Notifications.setNotificationChannelAsync=(id,o)=>{made.push([id,o.name]);return Promise.resolve();};
  await ask(p,'status');
- assert.deepEqual(made,[['meet','Rencontres'],['messages','Messages'],['talents','Talents'],['account','Compte'],['rappels','Rappels du test']]);
+ assert.deepEqual(made,[['meet','Rencontres'],['messages','Messages'],['talents','Talents'],['account','Compte']]);
  const sql=fs.readFileSync(path.join(__dirname,'..','db','2026-11-23-app-push.sql'),'utf8'),fn=fs.readFileSync(path.join(__dirname,'..','supabase','functions','send-push','index.ts'),'utf8');
- for(const [id] of CHANNELS.filter(c=>c[0]!=='rappels')){assert.ok(sql.includes(`'${id}'`),'the database knows the group '+id);assert.ok(fn.includes(`"${id}"`),'the server function knows the group '+id);}
+ for(const [id] of CHANNELS){assert.ok(sql.includes(`'${id}'`),'the database knows the group '+id);assert.ok(fn.includes(`"${id}"`),'the server function knows the group '+id);}
 });
 
 test('when notifications are allowed the state carries the phone\'s push address; never when they are not',async()=>{
@@ -233,7 +206,7 @@ test('when notifications are allowed the state carries the phone\'s push address
  assert.deepEqual(await ask(off,'status',{getToken:async()=>{asked++;return 'x';}}),{allowed:false,platform:'android'});assert.equal(asked,0,'no address is asked for while notifications are off');
 });
 
-test('a version of the app built without the push service keeps working: no address, an explanation, reminders unaffected',async()=>{
+test('a version of the app built without the push service keeps working: no address, an explanation, notifications still allowed',async()=>{
  const p=phone({before:{status:'granted',granted:true,canAskAgain:true}});
  const r=await ask(p,'status',{getToken:async()=>{throw new Error('Default FirebaseApp is not initialized');}});
  assert.equal(r.allowed,true);assert.equal(r.token,undefined);assert.match(r.tokenError,/FirebaseApp/);

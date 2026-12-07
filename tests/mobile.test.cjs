@@ -23,17 +23,17 @@ test('iPhone: the build can be sent to TestFlight from GitHub (App Store Connect
   assert.match(wf,/if: \$\{\{ inputs\.submit_latest \}\}\n\s+run: eas submit --platform ios --profile production --latest --non-interactive --no-wait/);
   assert.match(wf,/if: \$\{\{ !inputs\.submit_latest \}\}\n\s+run: eas build --platform ios/);
 });
-test('Android closed test: two reminders a day planned on the phone, ending on a set date, nothing sent to a server',()=>{
-  // How the reminders behave is run for real, with a pretend phone, in tests/reminders.test.cjs. Here: what must never be there.
+test('public version: no test reminder left in the phone app, and nothing sent to a server by the shell',()=>{
+  // How notifications behave is run for real, with a pretend phone, in tests/reminders.test.cjs. Here: what must never be there.
   const app=fs.readFileSync('mobile/App.js','utf8'),rem=fs.readFileSync('mobile/reminders.js','utf8'),cfg=fs.readFileSync('mobile/app.config.js','utf8');
-  assert.match(cfg,/extra: \{ testRemindersUntil: '\d{4}-\d{2}-\d{2}', appUrl:/,'the last day is written in the configuration');
-  assert.match(rem,/const REMIND_AT = \[\[12, 30\], \[19, 30\]\];/);
-  assert.match(app,/import \{ notifRequest, planTestReminders \} from '\.\/reminders';/);
+  assert.doesNotMatch(cfg,/testRemindersUntil/,'no reminder end date: no reminder at all');
+  assert.doesNotMatch(rem,/REMIND_AT|REMIND_TEXT|planTestReminders/);
+  assert.doesNotMatch(app,/planTestReminders|__upzoneNotif=|rappel/i,'no reminder, no test readout sent to the page');
+  assert.match(app,/import \{ notifRequest, openingCheck \} from '\.\/reminders';/);
   assert.match(app,/setAskNotif\(!r\.allowed\)/,'the band follows what the phone answered');
-  assert.match(app,/window\.__upzoneNotif=\$\{JSON\.stringify\(notifDiag\)\}/);
-  assert.match(fs.readFileSync('src/account.js','utf8'),/esc\(window\.__upzoneNotif\.slice\(0,200\)\)/,'the readout is escaped and bounded');
-  // The reminders themselves stay on the phone: the file that plans them never asks for the phone's push address.
-  assert.doesNotMatch(rem.split('// What UPZONE\'s own settings screen can ask the app')[0],/getToken|PushToken/,'planning reminders identifies nothing');
+  assert.match(cfg,/defaultChannel: 'account'/,'the test category is no longer the default');
+  // The opening check never asks for the phone's push address.
+  assert.doesNotMatch(rem.split('// What UPZONE\'s own settings screen can ask the app')[0],/getToken|PushToken/,'the opening check identifies nothing');
   assert.doesNotMatch(app,/getDevicePushTokenAsync/,'only Expo\'s token, never the raw device token');
   for(const code of [app,rem]){
     assert.doesNotMatch(code,/fetch\(|XMLHttpRequest/,'the shell itself sends nothing');
