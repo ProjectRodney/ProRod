@@ -41,7 +41,8 @@ test('only the administrator sees the history and lifts a pause; the lift is log
 test('the database check covers each rule',()=>{
   for(const s of ['two reports paused','unreliable reporter made','three reports did not pause','the pause reached another place','a pause suspended the account','a paused person said hello','a member lifted a pause','X not back in the list','an expired pause still applies','old reports were counted','threshold 1 accepted'])
     assert.ok(verify.includes(s),s);
-  assert.match(verify,/rollback;\s*$/);
+  assert.match(verify,/raise exception 'ALL_CHECKS_PASSED';[\s\S]*if sqlerrm<>'ALL_CHECKS_PASSED' then raise; end if;/,'every fixture is cancelled');
+  assert.ok(!/create (temporary |temp )?(table|schema|function)/i.test(verify),'no object created: the Supabase SQL editor did not find them');
 });
 test('the person is told in neutral words, with « tu » for personal accounts',()=>{
   assert.ok(app.includes("case 'visit_paused'")&&app.includes("case 'visit_resumed'"));
