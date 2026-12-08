@@ -57,8 +57,10 @@ review notes 4000 bytes. Metadata must suit a 4+ audience even though the app is
 
 ## Age rating
 
-Answer honestly (guideline 2.3.6). « Dating and Relationships » (« Features that enable dating or relationship
-connections between real people ») leads to **18+**. Also yes: user-generated content, messaging and chat. No:
+Answer honestly (guideline 2.3.6). Entered on 8 December 2026: « Dating and Relationships » yes, alcohol or tobacco
+references « Infrequent » (venue types « Bar / pub », « Chicha »), social media, user-generated content, messaging and
+advertising yes. Apple calculated **13+** from these answers (not 18+ as expected), so the rating was set with
+« Override to Higher Age Rating » → **18+**: Apple requires it when the terms set an age minimum (UPZONE: 18). Also yes: user-generated content, messaging and chat. No:
 unrestricted web access (links outside UPZONE open in Safari), contests, shared location (the venue is shown, never a
 position). Age: declared by date of birth at sign-up, 18 minimum, refused by the server below that.
 
