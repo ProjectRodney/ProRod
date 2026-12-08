@@ -34,8 +34,8 @@ specifications ». Some passages came back summarised rather than word for word:
    selling passes is very likely a trader (his own assessment, Apple « can't determine » it). A trader's **address,
    phone and e-mail are shown publicly** on the App Store in the EU.
 5. **Public contact and legal notices.** The support URL « must lead to actual contact information (legal address,
-   email address, telephone number) ». The site has no « mentions légales » page yet and the contact address
-   (upzoneparis@gmail.com) is not yet on the legal pages: both wait for the operator's OK (and the lawyer, question 7).
+   email address, telephone number) ». The site has no « mentions légales » page yet (the lawyer, question 7). The contact address
+   upzoneparis@gmail.com is on the legal pages since 8 December 2026.
 
 ## Text for App Store Connect
 

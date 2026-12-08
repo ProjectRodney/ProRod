@@ -6,14 +6,14 @@ holder (the operator) is the one who declares it to Google: read each answer bef
 is no longer true on the day. Answers describe the app as it is in the repository on this date.
 
 Not in this file, on purpose (the repository is public): the reviewer's test account and password, the operator's
-legal name and address, the support e-mail until the operator has chosen it.
+legal name and address.
 
 ## Links to give
 - Privacy policy: https://upzoneapp.fr/confidentialite.html
 - Account deletion: https://upzoneapp.fr/supprimer-mon-compte.html
 - Child safety standards: https://upzoneapp.fr/protection-des-mineurs.html
 - Website: https://upzoneapp.fr/
-- Support e-mail: to be chosen by the operator (it is shown publicly on Google Play).
+- Support e-mail: upzoneparis@gmail.com (chosen by the operator on 7 December 2026; shown publicly on Google Play and on the legal pages).
 
 ## Store listing (Fiche Play Store principale)
 
