@@ -7,7 +7,7 @@ import { WebView } from 'react-native-webview';
 import * as Notifications from 'expo-notifications';
 import * as Updates from 'expo-updates';
 import Purchases from 'react-native-purchases';
-import { notifRequest, planTestReminders } from './reminders';
+import { notifRequest, openingCheck } from './reminders';
 import { shopRequest } from './shop';
 
 const APP_URL = Constants.expoConfig?.extra?.appUrl || 'https://upzoneapp.fr/account.html';
@@ -27,8 +27,7 @@ const inside = (url) => {
   }
 };
 
-// Test reminders: the whole decision is in reminders.js (run for real in the tests with a pretend phone).
-const REMIND_UNTIL = Constants.expoConfig?.extra?.testRemindersUntil || '';
+// Notifications: the whole decision is in reminders.js (run for real in the tests with a pretend phone).
 Notifications.setNotificationHandler({
   // Shown even while the app is open: the « Envoyer un test » button of the settings fires one five seconds later.
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
@@ -40,26 +39,12 @@ const getPushToken = async () => (await Notifications.getExpoPushTokenAsync(PROJ
 // The store's key for purchases (RevenueCat's public key for this phone's store: made to be inside the app, it can
 // only open the store's payment window). No key for this store: the app sells nothing and the page is told so.
 const SHOP_KEY = Constants.expoConfig?.extra?.shopKeys?.[Platform.OS] || '';
-// What happened, in a few characters: shown in the app's settings and in the invitation below.
-let notifDiag = '';
-let planning = false;
-async function runReminders(onNote) {
-  if (planning) return { allowed: true, skipped: true };
-  planning = true;
-  try {
-    return await planTestReminders({
-      Notifications, os: Platform.OS, version: Platform.Version, until: REMIND_UNTIL,
-      isForeground: () => AppState.currentState === 'active',
-      note: (text) => { notifDiag = text; onNote?.(); },
-    });
-  } finally { planning = false; }
-}
 export default function App() {
   const web = useRef(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
-  // Notifications are not allowed on this phone: a band at the bottom of the screen proposes to allow them. It is shown
-  // at every opening and every return to the app, until they are allowed; « Plus tard » hides it until the next return.
+  // Notifications are not allowed on this Android phone: a band at the bottom of the screen proposes them, once per
+  // opening of the app. « Plus tard » hides it until the app is opened again; it never comes back on a mere return.
   const [askNotif, setAskNotif] = useState(false);
 
   const onNavigate = useCallback((request) => {
@@ -77,17 +62,14 @@ export default function App() {
     });
     return () => sub.remove();
   }, []);
-  // The website shows the readout at the bottom of the settings (window.__upzoneNotif).
-  const tellSite = useCallback(() => { web.current?.injectJavaScript(`window.__upzoneNotif=${JSON.stringify(notifDiag)};true;`); }, []);
   // UPZONE's settings screen talks to the app: are notifications allowed, turn them on, send a test (reminders.js).
   // Only pages of UPZONE itself are listened to.
   const answerSite = useCallback((action) => {
     notifRequest({ Notifications, action, platform: Platform.OS, getToken: getPushToken, openSettings: () => Linking.openSettings(), isForeground: () => AppState.currentState === 'active' }).then((state) => {
       web.current?.injectJavaScript(`window.__upzoneNotifState=${JSON.stringify(state)};window.dispatchEvent(new Event('upzone-notif'));true;`);
       if (state.allowed) setAskNotif(false);
-      if (action === 'enable' && state.allowed) runReminders(tellSite).then(tellSite);
     });
-  }, [tellSite]);
+  }, []);
   const onMessage = useCallback((event) => {
     if (!inside(event.nativeEvent.url)) return;
     let msg = null;
@@ -102,13 +84,12 @@ export default function App() {
     }
   }, [answerSite]);
   useEffect(() => {
-    // At the opening of the app and at every return to it (most people never close the app completely): ask Android,
-    // plan the reminders if allowed, show the band if not. A run skipped because another is in progress changes nothing.
-    const check = () => runReminders(tellSite).then((r) => { tellSite(); if (!r.skipped && Platform.OS === 'android') setAskNotif(!r.allowed); });
-    check();
-    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') { check(); answerSite('status'); } });
+    // At the opening of the app: clear what a test version left, and propose notifications if they are off. At every
+    // return to the app the page is told the state again (it hides the band once they have been allowed).
+    openingCheck({ Notifications, os: Platform.OS }).then((r) => { if (Platform.OS === 'android') setAskNotif(!r.allowed); });
+    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') answerSite('status'); });
     return () => sub.remove();
-  }, [tellSite, answerSite]);
+  }, [answerSite]);
   const retry = () => { setFailed(false); setLoading(true); web.current?.reload(); };
 
   return (
@@ -130,7 +111,7 @@ export default function App() {
           pullToRefreshEnabled
           setSupportMultipleWindows={false}
           onNavigationStateChange={(state) => { canGoBack.current = state.canGoBack; }}
-          onLoadEnd={() => { setLoading(false); tellSite(); answerSite('status'); }}
+          onLoadEnd={() => { setLoading(false); answerSite('status'); }}
           onMessage={onMessage}
           onError={() => { setLoading(false); setFailed(true); }}
           onHttpError={(e) => { if (e.nativeEvent.statusCode >= 500) setFailed(true); }}
@@ -138,10 +119,10 @@ export default function App() {
         />
         {askNotif && !loading && !failed ? (
           <View style={styles.notifBar} accessibilityRole="alert">
-            <Text style={styles.notifText}>Autorise les notifications pour recevoir un petit rappel les jours où tu n’as pas encore ouvert UPZONE.</Text>
+            <Text style={styles.notifText}>Active les notifications pour savoir quand quelqu’un te dit bonjour ou t’écrit.</Text>
             <View style={styles.notifRow}>
               <Pressable style={styles.notifLater} onPress={() => setAskNotif(false)} accessibilityRole="button"><Text style={styles.notifLaterText}>Plus tard</Text></Pressable>
-              <Pressable style={styles.notifAllow} onPress={() => answerSite('enable')} accessibilityRole="button"><Text style={styles.buttonText}>Autoriser</Text></Pressable>
+              <Pressable style={styles.notifAllow} onPress={() => answerSite('enable')} accessibilityRole="button"><Text style={styles.buttonText}>Activer</Text></Pressable>
             </View>
           </View>
         ) : null}

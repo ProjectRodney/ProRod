@@ -23,6 +23,8 @@ const TEXT: Record<string, [string, string]> = {
   account_warned: ["Avertissement : merci de rester respectueux·se.", "Warning: please stay respectful."],
   account_reinstated: ["Information importante sur le compte.", "Important information about the account."],
   talent_here: ["Un talent est présent dans le lieu.", "A talent is at the venue."],
+  visit_paused: ["Information importante sur ta visite.", "Important information about your visit."],
+  visit_resumed: ["Information sur ta visite.", "Information about your visit."],
 };
 // Phone apps. One request to Expo for all the member's phones; a phone whose app was uninstalled is reported as
 // « DeviceNotRegistered » and removed. `channelId` is the notification category on Android (meet, messages, talents, account).
