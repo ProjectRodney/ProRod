@@ -31,9 +31,9 @@ test('the check script leaves nothing behind',()=>{
   assert.match(check,/^begin;/m);assert.match(check,/^rollback;/m);assert.ok(!/temp table|pg_temp/i.test(check));
   assert.match(check,/PASS: professional visibility per evening/);
 });
-test('the pro screen offers the evening only inside a place, and says it is simulated',()=>{
+test('the pro screen offers the evening only inside a place, and says it is free during the launch',()=>{
   const v=app.slice(app.indexOf('function proView'),app.indexOf('function talentsView'));
-  assert.ok(v.includes('Être visible ce soir (simulation)'));
+  assert.ok(v.includes('Être visible ce soir (gratuit)'));
   assert.ok(v.includes('data-action="scan"'),'outside a place, the button is the scanner');
   assert.ok(!v.includes('30 jours')&&!v.includes('abonnement talent'));
   assert.ok(!/9,99|10 €/.test(v),'no price shown while payment is simulated');
