@@ -25,8 +25,8 @@ test('professional sheets are approved before being listed, only inside the live
   assert.ok(migration.includes("if private.blocked_between(uid,p_pro) then raise exception 'not_co_present'"),'enquiries respect blocks');
   for(const tab of ["function applicationCard","'pros'","admin_decide_venue","admin_decide_pro"])assert.ok(admin.includes(tab),tab);
 });
-test('payments are simulated only: a neutral pass rule, no amounts, no gender, clear SIMULATION label',()=>{
-  for(const needle of ["rpc('buy_pass_simulated')","rpc('subscribe_talent_simulated')",'SIMULATION','function passBlock','m.locked','pass_required'])assert.ok(source.includes(needle),needle);
+test('payments are simulated only: a neutral pass rule, no amounts, no gender, clear free-launch label',()=>{
+  for(const needle of ["rpc('buy_pass_simulated')","rpc('subscribe_talent_simulated')",'GRATUIT PENDANT LE LANCEMENT','function passBlock','m.locked','pass_required'])assert.ok(source.includes(needle),needle);
   assert.ok(migration.includes("(private.setting('pass_rule') #>> '{}')='everyone'"),'pass rule is a neutral setting');
   assert.ok(migration.includes("if (private.setting('simulation'))::boolean is distinct from true then raise exception 'simulation_only'"),'simulated purchase refuses outside simulation');
   assert.doesNotMatch(migration,/\b(homme|femme|sexe|is_male|is_female|gender_|gender\s*=)/i,'no gender-based rule anywhere');
