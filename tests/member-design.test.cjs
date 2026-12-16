@@ -70,7 +70,7 @@ require('node:test')('the translate option keeps its note under the sentence, an
   const app=fs.readFileSync('src/account.js','utf8'),css=fs.readFileSync('public/member-design.css','utf8');
   assert.match(app,/data-toggle="autotranslate" \$\{autoTranslate\?'checked':''\}><span>/,'checkbox and text are two items, not three');
   assert.ok(css.includes('.account-card label.agreement>span{flex:1;min-width:0}'));
-  assert.ok(css.includes('body[data-screen=messages] .account-card button.person,body[data-screen=messages] .account-card button.person span{text-align:left}'));
+  assert.ok(css.includes('body[data-screen=messages] .account-card button.person,body[data-screen=messages] .account-card button.person span:not(.avatar){text-align:left}'));
   assert.ok(css.includes('body[data-screen=messages] .account-card button.person small{-webkit-line-clamp:3}'),'the hidden-reply line is not cut mid-sentence');
 });
 test('link buttons are 44 px high in the app and in the admin portal',()=>{
@@ -87,4 +87,17 @@ test('opening and loading: the icon, never a bare « Loading / Chargement… » 
   assert.match(source,/function loadingBlock\(\)\{return `<div class="loading" role="status"><img src="\.\/assets\/upzone-icon-192\.png" alt="" width="56" height="56"><span>\$\{T\('Loading…','Chargement…'\)\}<\/span><\/div>`;\}/,'one loading block, in the member’s language');
   assert.ok(!source.includes("<p role=\"status\">${T('Loading…','Chargement…')}</p>"),'no plain loading line left');
   assert.ok(fs.existsSync('public/assets/upzone-icon-192.png'));
+});
+test('the letter shown in place of a missing photo is never styled as the text beside it (16 Dec 2026: stretched oval in Messages)',()=>{
+  const css=['public/app.css','public/account.css','public/install.css','public/member-design.css'].map(f=>fs.readFileSync(f,'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g,'');
+  // Any rule that targets a span inside a person row must exclude the avatar span: it is a span too.
+  for(const rule of css.match(/[^{}]+\{[^}]*\}/g)||[]){
+    const sel=rule.slice(0,rule.indexOf('{'));
+    for(const part of sel.split(',')){
+      if(/\.person[^,]*\s*>?\s*span(?![\w-])(?!\.)/.test(part)&&!/\.pin/.test(part.replace(/:not\(\.pin\)/g,''))&&/flex|padding|display|width|height/.test(rule))
+        assert.match(part,/:not\(\.avatar\)/,'avatar not excluded: '+part.trim());
+    }
+  }
+  assert.match(css,/\.avatar\.avatar-letter\{flex:0 0 auto;padding:0/);
+  assert.match(source,/<span class="avatar avatar-letter"/);
 });
