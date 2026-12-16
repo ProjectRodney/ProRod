@@ -5,7 +5,8 @@
 -- HOW TO USE
 --   1. Fill in the two lists below (e-mails and place names exactly as db/list-test-data.sql shows them).
 --      Never commit the filled-in file: e-mail addresses stay out of Git (public repository).
---   2. Run it as is: dry_run = true lists what WOULD be removed and changes nothing.
+--   2. Run it as is: dry_run = true says what WOULD be removed (as an error message, the only thing the Supabase editor
+--      always shows) and changes nothing.
 --   3. Read the messages. If they are right, set dry_run := false and run it again.
 --
 -- WHAT IS REMOVED
@@ -92,8 +93,17 @@ begin
     (select count(*) from auth.users where coalesce(raw_app_meta_data->>'prod_admin','') = 'true'),
     (select count(*) from auth.users where not (id = any(ids)) and coalesce(raw_app_meta_data->>'prod_admin','') <> 'true');
   if dry_run then
-    raise notice 'DRY RUN: nothing changed. Set dry_run := false to remove.';
-    return;
+    -- The Supabase SQL editor hides notices: the dry run reports through an error message, which it always shows.
+    -- An error also guarantees that nothing at all is changed.
+    raise exception using message = format(
+      'DRY RUN, nothing changed. Would remove %s account(s) and %s place(s)%s. Would keep %s administrator(s) and %s other account(s).%s Set dry_run := false to remove.',
+      cardinality(ids), cardinality(vids),
+      coalesce(' (' || (select string_agg(name, ', ') from private.venues where id = any(vids)) || ')', ''),
+      (select count(*) from auth.users where coalesce(raw_app_meta_data->>'prod_admin','') = 'true'),
+      (select count(*) from auth.users where not (id = any(ids)) and coalesce(raw_app_meta_data->>'prod_admin','') <> 'true'),
+      case when notify_first then format(' %s of them can receive the notification « test over ».',
+        (select count(distinct x) from (select user_id x from public.push_subscriptions where user_id = any(ids)
+           union select user_id from public.app_devices where user_id = any(ids)) s)) else '' end);
   end if;
 
   -- « the test is over »: the push request is queued with this transaction and leaves once it is committed; it carries
@@ -123,3 +133,9 @@ begin
   get diagnostics n = row_count;
   raise notice 'Removed % account(s). Now delete their photo folders in Storage (listed above).', n;
 end $$;
+
+-- What is left (shown in the editor after a real run; read only).
+select 'accounts left' as item, count(*)::text as value from auth.users
+union all select 'administrators among them', count(*)::text from auth.users where coalesce(raw_app_meta_data->>'prod_admin','') = 'true'
+union all select 'places left', coalesce(string_agg(name, ', '), '(none)') from private.venues
+union all select '« test over » notifications sent to a phone or browser', count(*)::text from private.push_log where kind = 'test_ended';
