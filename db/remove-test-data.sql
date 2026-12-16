@@ -1,0 +1,96 @@
+-- UPZONE: remove test places and test accounts now that the app is public (written 16 December 2026).
+-- Run in the Supabase SQL editor of the ProRod project, AFTER db/list-test-data.sql and after deciding, with the
+-- operator, which accounts and places are tests. One block, all or nothing.
+--
+-- HOW TO USE
+--   1. Fill in the two lists below (e-mails and place names exactly as db/list-test-data.sql shows them).
+--      Never commit the filled-in file: e-mail addresses stay out of Git (public repository).
+--   2. Run it as is: dry_run = true lists what WOULD be removed and changes nothing.
+--   3. Read the messages. If they are right, set dry_run := false and run it again.
+--
+-- WHAT IS REMOVED
+--   • The fictional pilot members (e-mail ending « .test@example.invalid ») are always included.
+--   • Each listed account, exactly as « Delete my account » in the app does (delete from auth.users): profile,
+--     visits, introductions, conversations and messages, reports made or received, notifications, devices.
+--   • Each listed place with everything that happened there: visits, conversations, messages, reports, passes,
+--     QR codes, announcements, requests to professionals. Other places are not touched.
+--   • The test robots job and the test mode settings.
+-- WHAT IS KEPT: the administrator log (private.admin_actions) and feedback (author set to empty).
+-- REFUSED (nothing changes): an e-mail or place not found, an administrator account, a place with a real purchase,
+--   a place where a member who is NOT being removed still has a visit in progress.
+-- AFTER: photos are files, not database rows: delete the folders listed in the messages in Supabase → Storage →
+--   avatars → u/ (one folder per removed account).
+
+do $$
+declare
+  dry_run constant boolean := true;   -- set to false only after reading the dry-run messages
+  emails  constant text[] := array[
+    -- 'someone@example.com',
+    ''
+  ];
+  places  constant text[] := array[
+    -- 'Test Upzone',
+    ''
+  ];
+  e text; p text; ids uuid[]; vids uuid[]; n int; bad text;
+begin
+  -- accounts
+  select coalesce(array_agg(id), '{}') into ids from auth.users
+   where email like '%.test@example.invalid' or lower(email) = any (select lower(x) from unnest(emails) x where x <> '');
+  foreach e in array emails loop
+    if e <> '' and not exists (select 1 from auth.users where lower(email) = lower(e)) then
+      raise exception 'Nothing changed: no account with the e-mail %', e;
+    end if;
+  end loop;
+  select string_agg(email, ', ') into bad from auth.users where id = any(ids) and coalesce(raw_app_meta_data->>'prod_admin','') = 'true';
+  if bad is not null then raise exception 'Nothing changed: administrator account(s) in the list: %', bad; end if;
+
+  -- places
+  select coalesce(array_agg(id), '{}') into vids from private.venues where name = any(places);
+  foreach p in array places loop
+    if p <> '' and (select count(*) from private.venues where name = p) <> 1 then
+      raise exception 'Nothing changed: % place(s) named « % » (exactly one expected)', (select count(*) from private.venues where name = p), p;
+    end if;
+  end loop;
+  if exists (select 1 from public.purchases where venue_id = any(vids)) then
+    raise exception 'Nothing changed: a listed place has a real purchase';
+  end if;
+  select string_agg(distinct coalesce(u.email, u.phone, u.id::text), ', ') into bad from public.venue_sessions s join auth.users u on u.id = s.user_id
+   where s.venue_id = any(vids) and s.ended_at is null and s.expires_at > now() and not (s.user_id = any(ids));
+  if bad is not null then raise exception 'Nothing changed: still inside a listed place and not in the list: %', bad; end if;
+
+  -- what will go
+  for e in select coalesce(u.email, u.phone, u.id::text) || ' · ' || coalesce(pr.display_name, '(no profile)') || ' · photos: u/' || u.id || '/'
+           from auth.users u left join public.profiles pr on pr.user_id = u.id where u.id = any(ids) order by 1 loop
+    raise notice 'Account: %', e;
+  end loop;
+  for p in select name || ' · ' || (select count(*) from public.venue_sessions s where s.venue_id = v.id) || ' visit(s)' from private.venues v where v.id = any(vids) loop
+    raise notice 'Place: %', p;
+  end loop;
+  raise notice '% account(s), % place(s).', cardinality(ids), cardinality(vids);
+  if dry_run then
+    raise notice 'DRY RUN: nothing changed. Set dry_run := false to remove.';
+    return;
+  end if;
+
+  -- robots and test mode off
+  perform cron.unschedule(jobname) from cron.job where jobname = 'anziak-test-bots';
+  insert into private.app_settings(key, value) values ('test_bots', 'false') on conflict (key) do update set value = 'false';
+  delete from private.app_settings where key = 'test_entry_venue';
+
+  -- places first (their visits hold the introductions and conversations), then accounts
+  delete from public.reports where venue_id = any(vids);
+  delete from public.passes where venue_id = any(vids);
+  delete from public.enquiries where venue_id = any(vids);
+  delete from public.venue_sessions where venue_id = any(vids);
+  delete from public.introductions where venue_id = any(vids);
+  delete from public.conversations where venue_id = any(vids);
+  delete from private.venue_invites where venue_id = any(vids);
+  delete from private.venues where id = any(vids);
+  get diagnostics n = row_count;
+  raise notice 'Removed % place(s).', n;
+
+  delete from auth.users where id = any(ids);
+  get diagnostics n = row_count;
+  raise notice 'Removed % account(s). Now delete their photo folders in Storage (listed above).', n;
+end $$;
