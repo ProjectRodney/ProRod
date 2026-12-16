@@ -303,3 +303,6 @@ body[data-screen=messages] .account-card button.person small{-webkit-line-clamp:
 /* 16 Dec 2026: the letter shown in place of a missing photo is a span like the text beside it; it keeps its round size everywhere (it was stretched into a wide oval in Messages). */
 .avatar.avatar-letter{flex:0 0 auto;padding:0;text-align:center;line-height:1}
 .settings-heading .avatar.avatar-letter{font-size:24px}
+/* 16 Dec 2026: rows of the talents list read from the left, like the Messages rows (they were centred). */
+body[data-screen=talents] .account-card button.person,body[data-screen=talents] .account-card button.person span:not(.avatar){text-align:left}
+body[data-screen=talents] .account-card button.person>span:not(.avatar){flex:1;padding:4px 0}
