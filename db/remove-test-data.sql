@@ -15,6 +15,7 @@
 --   • Each listed place with everything that happened there: visits, conversations, messages, reports, passes,
 --     QR codes, announcements, requests to professionals. Other places are not touched.
 --   • The test robots job and the test mode settings.
+--   • Before that, each removed account gets the notification « the test is over » (notify_first).
 -- WHAT IS KEPT: the administrator log (private.admin_actions) and feedback (author set to empty).
 -- REFUSED (nothing changes): an e-mail or place not found, an administrator account, a place with a real purchase,
 --   a place where a member who is NOT being removed still has a visit in progress.
@@ -24,6 +25,9 @@
 do $$
 declare
   dry_run constant boolean := true;   -- set to false only after reading the dry-run messages
+  -- Sends the notification « the test is over » to each removed account just before it is deleted (needs
+  -- db/2026-12-16-test-ended.sql and the redeployed send-push). Only phones or browsers with notifications allowed show it.
+  notify_first constant boolean := true;
   emails  constant text[] := array[
     -- 'someone@example.com',
     ''
@@ -75,12 +79,27 @@ begin
   for p in select name || ' · ' || (select count(*) from public.venue_sessions s where s.venue_id = v.id) || ' visit(s)' from private.venues v where v.id = any(vids) loop
     raise notice 'Place: %', p;
   end loop;
+  if notify_first and not exists (select 1 from pg_constraint where conname = 'notifications_kind_check'
+       and pg_get_constraintdef(oid) like '%test_ended%') then
+    raise exception 'Nothing changed: run db/2026-12-16-test-ended.sql first (or set notify_first := false)';
+  end if;
+  if notify_first then
+    raise notice '% of the removed accounts can receive the notification (notifications allowed on a phone or browser).',
+      (select count(distinct x) from (select user_id x from public.push_subscriptions where user_id = any(ids)
+         union select user_id from public.app_devices where user_id = any(ids)) s);
+  end if;
   raise notice '% account(s), % place(s). Kept: % administrator(s), % other account(s).', cardinality(ids), cardinality(vids),
     (select count(*) from auth.users where coalesce(raw_app_meta_data->>'prod_admin','') = 'true'),
     (select count(*) from auth.users where not (id = any(ids)) and coalesce(raw_app_meta_data->>'prod_admin','') <> 'true');
   if dry_run then
     raise notice 'DRY RUN: nothing changed. Set dry_run := false to remove.';
     return;
+  end if;
+
+  -- « the test is over »: the push request is queued with this transaction and leaves once it is committed; it carries
+  -- everything it needs, so deleting the accounts right after does not stop it.
+  if notify_first then
+    perform private.notify(u, 'test_ended', '{}'::jsonb, null) from unnest(ids) u;
   end if;
 
   -- robots and test mode off

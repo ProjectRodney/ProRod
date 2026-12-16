@@ -221,4 +221,6 @@ export const TU = {
   'Vous êtes toujours connecté sur ce téléphone. L’application essaie de se reconnecter.': 'Tu es toujours connecté sur ce téléphone. L’application essaie de se reconnecter.',
   'Réservé aux comptes personnels. Passez sur votre compte personnel (Profil → « Passer à … »).': 'Réservé aux comptes personnels. Passe sur ton compte personnel (Profil → « Passer à … »).',
   'Les notifications n’ont pas pu être réglées sur cet appareil. Réessayez.': 'Les notifications n’ont pas pu être réglées sur cet appareil. Réessaie.',
+  'Vous avez été déconnecté·e. Si votre compte avait été créé avant le lancement public d’UPZONE, il a été supprimé : créez un nouveau compte pour continuer.': 'Tu as été déconnecté·e. Si ton compte avait été créé avant le lancement public d’UPZONE, il a été supprimé : crée un nouveau compte pour continuer.',
+  'Le test d’UPZONE est terminé : votre compte de test a été supprimé. Créez un nouveau compte pour continuer.': 'Le test d’UPZONE est terminé : ton compte de test a été supprimé. Crée un nouveau compte pour continuer.',
 };

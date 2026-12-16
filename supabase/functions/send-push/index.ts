@@ -25,6 +25,7 @@ const TEXT: Record<string, [string, string]> = {
   talent_here: ["Un talent est présent dans le lieu.", "A talent is at the venue."],
   visit_paused: ["Information importante sur ta visite.", "Important information about your visit."],
   visit_resumed: ["Information sur ta visite.", "Information about your visit."],
+  test_ended: ["Le test UPZONE est terminé : ton compte de test a été supprimé. Crée un nouveau compte pour continuer.", "The UPZONE test is over: your test account has been deleted. Create a new account to continue."],
 };
 // Phone apps. One request to Expo for all the member's phones; a phone whose app was uninstalled is reported as
 // « DeviceNotRegistered » and removed. `channelId` is the notification category on Android (meet, messages, talents, account).

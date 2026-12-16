@@ -20,7 +20,7 @@ test('the screen says what is happening, and says the member is still signed in'
 });
 test('a session the server really rejects still signs the member out',()=>{
   const line=app.slice(app.indexOf('async function load(){'),app.indexOf('bootTries=0;clearTimeout(bootTimer);'));
-  assert.match(line,/user=null;profile=null;session=null;render\(\);showLinkError\(\);/,'any other error still clears the session');
+  assert.match(line,/user=null;profile=null;session=null;[^]*?render\(\);showLinkError\(\);/,'any other error still clears the session');
   assert.match(line,/storedSession\(\)/,'and a phone with no stored session never waits: it shows the welcome screen');
   assert.match(app,/const storedSession=\(\)=>\{try\{return !!localStorage\.getItem\('prorod-auth'\);\}catch\{return false;\}\};/);
 });
