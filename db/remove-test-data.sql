@@ -10,7 +10,7 @@
 --
 -- WHAT IS REMOVED
 --   • The fictional pilot members (e-mail ending « .test@example.invalid ») are always included.
---   • Each listed account, exactly as « Delete my account » in the app does (delete from auth.users): profile,
+--   • Each listed account (or, with all_but_admins, every account except the administrators), exactly as « Delete my account » in the app does (delete from auth.users): profile,
 --     visits, introductions, conversations and messages, reports made or received, notifications, devices.
 --   • Each listed place with everything that happened there: visits, conversations, messages, reports, passes,
 --     QR codes, announcements, requests to professionals. Other places are not touched.
@@ -28,6 +28,10 @@ declare
     -- 'someone@example.com',
     ''
   ];
+  -- Remove EVERY account that is not an administrator (keeps only the admins). Leave the e-mail list empty then.
+  -- With a date, only accounts created before it (e.g. '2026-12-11', the public release) are removed.
+  all_but_admins constant boolean := false;
+  created_before constant timestamptz := null;   -- e.g. '2026-12-11'
   places  constant text[] := array[
     -- 'Test Upzone',
     ''
@@ -36,7 +40,11 @@ declare
 begin
   -- accounts
   select coalesce(array_agg(id), '{}') into ids from auth.users
-   where email like '%.test@example.invalid' or lower(email) = any (select lower(x) from unnest(emails) x where x <> '');
+   where email like '%.test@example.invalid' or lower(email) = any (select lower(x) from unnest(emails) x where x <> '')
+      or (all_but_admins and coalesce(raw_app_meta_data->>'prod_admin','') <> 'true' and (created_before is null or created_at < created_before));
+  if all_but_admins and not exists (select 1 from auth.users where coalesce(raw_app_meta_data->>'prod_admin','') = 'true') then
+    raise exception 'Nothing changed: no administrator account found, refusing to remove everyone';
+  end if;
   foreach e in array emails loop
     if e <> '' and not exists (select 1 from auth.users where lower(email) = lower(e)) then
       raise exception 'Nothing changed: no account with the e-mail %', e;
@@ -67,7 +75,9 @@ begin
   for p in select name || ' · ' || (select count(*) from public.venue_sessions s where s.venue_id = v.id) || ' visit(s)' from private.venues v where v.id = any(vids) loop
     raise notice 'Place: %', p;
   end loop;
-  raise notice '% account(s), % place(s).', cardinality(ids), cardinality(vids);
+  raise notice '% account(s), % place(s). Kept: % administrator(s), % other account(s).', cardinality(ids), cardinality(vids),
+    (select count(*) from auth.users where coalesce(raw_app_meta_data->>'prod_admin','') = 'true'),
+    (select count(*) from auth.users where not (id = any(ids)) and coalesce(raw_app_meta_data->>'prod_admin','') <> 'true');
   if dry_run then
     raise notice 'DRY RUN: nothing changed. Set dry_run := false to remove.';
     return;
