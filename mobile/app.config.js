@@ -30,7 +30,7 @@ module.exports = () => applePush(optionalScreen({
   name: 'UPZONE',
   slug: id.slug || 'upzone',
   owner: id.owner || undefined,
-  version: '1.0.0',
+  version: '1.0.1', // 1.0.0 is live on the stores; Apple needs a higher version for the build with in-app purchases (19 Dec 2026)
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
