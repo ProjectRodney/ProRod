@@ -65,3 +65,14 @@ test('the pro card never says « gratuit » once the evening is sold (19 Dec 202
   assert.match(app,/<small>\$\{simNow\(\)\?T\('VISIBLE THIS EVENING · FREE','VISIBLE CE SOIR · GRATUIT'\):T\('VISIBLE THIS EVENING','VISIBLE CE SOIR'\)\}<\/small>/);
   assert.ok(!/<small>\$\{T\('VISIBLE THIS EVENING · FREE'/.test(app));
 });
+test('no store price yet (products awaiting approval): the free launch pass stays offered, never a dead end (19 Dec 2026)',()=>{
+  assert.match(app,/if\(!price\)return settings\.simulation!==false\?`<button class="\$\{cls\}" data-action="\$\{simAction\}"\$\{extra\}>\$\{sim\}<\/button>`:/);
+  assert.match(app,/const simNow=\(\)=>settings\.simulation!==false&&!shopSelling\(\);/);
+  assert.match(app,/function shopSelling\(\)\{return shopOn\(\)&&Object\.values\(shopState\(\)\?\.prices\|\|\{\}\)\.some\(/);
+});
+test('a real purchase needs the express withdrawal waiver ticked first (art. L221-28, 19 Dec 2026)',()=>{
+  assert.match(app,/<input type="checkbox" data-shop-consent="\$\{product\}"/);
+  assert.match(app,/je renonce à mon droit de rétractation de 14 jours/);
+  assert.match(app,/if\(!root\.querySelector\(`\[data-shop-consent="\$\{target\.dataset\.product\}"\]`\)\?\.checked\)\{notice\(/);
+  assert.ok(!/data-shop-consent="\$\{product\}" checked/.test(app),'never ticked in advance');
+});
