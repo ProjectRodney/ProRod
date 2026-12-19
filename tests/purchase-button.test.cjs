@@ -61,3 +61,7 @@ test('the pass is sold to personal accounts only and the evening visibility to p
   assert.match(app,/if\(shopOn\(\)&&!shopFor\(product\)\)return settings\.simulation!==false\?/,'no real button for the wrong kind of account');
   assert.match(app,/!shopOn\(\)\|\|!shopFor\(target\.dataset\.product\)\|\|/,'and a tap is refused');
 });
+test('the pro card never says « gratuit » once the evening is sold (19 Dec 2026)',()=>{
+  assert.match(app,/<small>\$\{simNow\(\)\?T\('VISIBLE THIS EVENING · FREE','VISIBLE CE SOIR · GRATUIT'\):T\('VISIBLE THIS EVENING','VISIBLE CE SOIR'\)\}<\/small>/);
+  assert.ok(!/<small>\$\{T\('VISIBLE THIS EVENING · FREE'/.test(app));
+});
