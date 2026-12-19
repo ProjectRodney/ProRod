@@ -99,7 +99,7 @@ qui touche aux comptes (Supabase, GitHub, Brevo, hébergement) ; toi, tu fais le
 ## Règles
 - Dépôt public, destiné à être transféré au client : pas de secret, pas de donnée réelle, pas de nom de client,
   pas d'adresse privée dans le code ou l'historique.
-  Exception (19 déc. 2026, accord de DZOFT) : l’identité du vendeur exigée par la loi dans `public/cgu.html` et `public/confidentialite.html` (nom de l’exploitant et adresse qu’il a déclarée à Apple) ; rien d’autre.
+  Exception (19 déc. 2026, accord de DZOFT) : l’identité du vendeur exigée par la loi dans `public/cgu.html` et `public/confidentialite.html` (MA FORCE 75 : dénomination, SIREN, siège, capital) ; rien d’autre.
 - Toute fonction livrée doit marcher avec de vrais comptes et des contrôles côté serveur ;
   la démo ne vaut pas livraison. Ajouter un test pour chaque règle de sécurité.
 - Textes FR/EN partout ; on pousse directement sur `main` après build + tests verts.
